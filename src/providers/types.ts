@@ -7,6 +7,15 @@ export type UIImplementationOption =
 
 export const DEFAULT_CUSTOM_WEBVIEW_NAV_BAR_COLOR = '#f9fafb';
 
+// A web app the signed-in session can be handed to with a pre-authenticated
+// URL.
+export interface WebApp {
+  id: string;
+  name: string;
+  clientID: string;
+  url: string;
+}
+
 export interface BaseProvider {
   id: string;
   kind: 'authgear' | 'oidc';
@@ -23,6 +32,8 @@ export interface AuthgearProvider extends BaseProvider {
   uiImplementation: UIImplementationOption;
   customWebViewNavBarColor: string;
   allowFallbackToPasscodeInBiometric: boolean;
+  preAuthenticatedURLEnabled: boolean;
+  webApps: WebApp[];
 }
 
 export interface OIDCProvider extends BaseProvider {

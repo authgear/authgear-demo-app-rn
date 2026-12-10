@@ -20,6 +20,8 @@ describe('legacyConfigToProvider', () => {
     expect(provider.allowFallbackToPasscodeInBiometric).toBe(true);
     expect(provider.uiImplementation).toBe('asWebAuthenticationSession');
     expect(provider.customWebViewNavBarColor).toBe('#f9fafb');
+    expect(provider.preAuthenticatedURLEnabled).toBe(false);
+    expect(provider.webApps).toEqual([]);
   });
 
   it('maps useWebkitWebView to the webkitWebView option', () => {
@@ -84,8 +86,31 @@ describe('normalizeStoredProvider', () => {
       ...base,
       uiImplementation: 'customWebView',
       customWebViewNavBarColor: '#123456',
+      preAuthenticatedURLEnabled: true,
+      webApps: [
+        {
+          id: 'w1',
+          name: 'Web',
+          clientID: 'wc',
+          url: 'https://web.example.com/',
+        },
+      ],
     };
     expect(normalizeStoredProvider(provider)).toBe(provider);
+  });
+
+  it('fills in pre-authenticated URL defaults when missing', () => {
+    const stored = {
+      ...base,
+      uiImplementation: 'webkitWebView',
+      customWebViewNavBarColor: '#123456',
+    };
+    const normalized = normalizeStoredProvider(
+      stored as unknown as AuthgearProvider
+    ) as AuthgearProvider;
+    expect(normalized.preAuthenticatedURLEnabled).toBe(false);
+    expect(normalized.webApps).toEqual([]);
+    expect(normalized.uiImplementation).toBe('webkitWebView');
   });
 
   it('leaves OIDC providers untouched', () => {

@@ -34,6 +34,8 @@ export function legacyConfigToProvider(config: LegacyConfig): AuthgearProvider {
     customWebViewNavBarColor: DEFAULT_CUSTOM_WEBVIEW_NAV_BAR_COLOR,
     allowFallbackToPasscodeInBiometric:
       config.allowFallbackToPasscodeInBiometric ?? false,
+    preAuthenticatedURLEnabled: false,
+    webApps: [],
   };
 }
 
@@ -46,7 +48,9 @@ export function normalizeStoredProvider(provider: Provider): Provider {
   const legacy = provider as AuthgearProvider & { useWebkitWebView?: boolean };
   if (
     legacy.uiImplementation != null &&
-    legacy.customWebViewNavBarColor != null
+    legacy.customWebViewNavBarColor != null &&
+    legacy.preAuthenticatedURLEnabled != null &&
+    legacy.webApps != null
   ) {
     return provider;
   }
@@ -58,5 +62,7 @@ export function normalizeStoredProvider(provider: Provider): Provider {
       (useWebkitWebView ? 'webkitWebView' : 'asWebAuthenticationSession'),
     customWebViewNavBarColor:
       legacy.customWebViewNavBarColor ?? DEFAULT_CUSTOM_WEBVIEW_NAV_BAR_COLOR,
+    preAuthenticatedURLEnabled: legacy.preAuthenticatedURLEnabled ?? false,
+    webApps: legacy.webApps ?? [],
   };
 }

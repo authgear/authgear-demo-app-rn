@@ -57,5 +57,6 @@ export async function configureAuthgear(
       : new PersistentTokenStorage(),
     isSSOEnabled: provider.shareSessionWithSystemBrowser,
     uiImplementation: makeUIImplementation(provider),
+    preAuthenticatedURLEnabled: provider.preAuthenticatedURLEnabled,
   });
 }
