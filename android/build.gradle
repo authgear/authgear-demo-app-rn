@@ -3,9 +3,9 @@ buildscript {
         buildToolsVersion = "36.0.0"
         minSdkVersion = 24
         // compileSdk 36 is required by androidx.browser:1.9.0, pulled in via
-        // react-native-app-auth. targetSdk stays at 35 (no behavior change).
+        // react-native-app-auth. Google Play requires targetSdk 36 for uploads.
         compileSdkVersion = 36
-        targetSdkVersion = 35
+        targetSdkVersion = 36
         // Use the 27.x NDK available on the GitHub runner image.
         // 27 is determined by the version of react-native.
         // See https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md

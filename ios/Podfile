@@ -38,6 +38,13 @@ target 'AuthgearDemoAppRN' do
           config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
         end
       end
+      # Xcode 27 refuses deployment targets below iOS 15, which some pods
+      # (AppAuth, RNCAsyncStorage) still declare. Raise them to the app's.
+      target.build_configurations.each do |config|
+        if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < min_ios_version_supported.to_f
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_ios_version_supported
+        end
+      end
     end
   end
 end

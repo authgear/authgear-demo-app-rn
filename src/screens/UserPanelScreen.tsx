@@ -23,6 +23,12 @@ import { useProviders } from '../context/ProvidersProvider';
 import ShowError from '../ShowError';
 import AppDialog from '../AppDialog';
 import BottomSheet from '../BottomSheet';
+import ScreenHero, {
+  HERO_COLOR,
+  HERO_OVERLAP,
+  HERO_TEXT_SECONDARY,
+} from '../ScreenHero';
+import { displayHost } from '../util/url';
 import { openWebApp, webAppHost } from '../engines/preAuthenticatedURL';
 import { WebApp } from '../providers/types';
 import authgear, { Page, UserInfo } from '@authgear/react-native';
@@ -30,8 +36,6 @@ import LoadingSpinner from '../LoadingSpinner';
 import { redirectURI, wechatRedirectURI } from '../App';
 import { useUser } from '../context/UserProvider';
 
-const HERO_COLOR = '#0A6CC2';
-const HERO_TEXT_SECONDARY = '#E3F0FF';
 const ERROR_COLOR = '#B00020';
 
 // Tints for the web app tiles, cycled by position.
@@ -43,25 +47,11 @@ const TILE_TINTS = [
 ];
 
 const styles = StyleSheet.create({
-  hero: {
-    backgroundColor: HERO_COLOR,
-    paddingLeft: 20,
-    paddingRight: 6,
-    paddingBottom: 64,
-  },
-  heroTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  heroTitleBlock: { flex: 1, minWidth: 0 },
-  heroTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '600' },
-  heroSubtitle: { color: HERO_TEXT_SECONDARY, fontSize: 13 },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    marginTop: 20,
+    marginTop: 16,
     paddingRight: 14,
   },
   avatar: {
@@ -82,7 +72,6 @@ const styles = StyleSheet.create({
   },
   userID: { color: HERO_TEXT_SECONDARY, fontSize: 12, fontFamily: 'Menlo' },
   body: {
-    marginTop: -44,
     paddingHorizontal: 16,
     paddingBottom: 24,
     gap: 18,
@@ -96,8 +85,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   webAppsCard: { padding: 14, paddingTop: 16 },
-  // The body overlaps the hero; without the web apps card, clear it.
-  belowHero: { marginTop: 44 },
+  // The web apps card overlaps the bottom of the hero.
+  bodyOverlap: { marginTop: -HERO_OVERLAP },
+  bodyBelow: { paddingTop: 20 },
   sectionLabel: {
     marginLeft: 4,
     marginBottom: 8,
@@ -595,10 +585,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
   const configRows: { key: string; value: string; mono?: boolean }[] = [
     {
       key: 'Endpoint',
-      value: (activeAuthgearProvider?.endpoint ?? '').replace(
-        /^https?:\/\//,
-        ''
-      ),
+      value: displayHost(activeAuthgearProvider?.endpoint ?? ''),
       mono: true,
     },
     {
@@ -651,26 +638,19 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
         style={{ backgroundColor: theme.colors.background }}
         contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <View style={[styles.hero, { paddingTop: insets.top + 4 }]}>
-          <View style={styles.heroTop}>
-            <View style={styles.heroTitleBlock}>
-              <Text style={styles.heroTitle} numberOfLines={1}>
-                {activeAuthgearProvider?.name ?? 'Authgear'}
-              </Text>
-              <Text style={styles.heroSubtitle} numberOfLines={1}>
-                {(activeAuthgearProvider?.endpoint ?? '').replace(
-                  /^https?:\/\//,
-                  ''
-                )}
-              </Text>
-            </View>
+        <ScreenHero
+          title={activeAuthgearProvider?.name ?? 'Authgear'}
+          subtitle={displayHost(activeAuthgearProvider?.endpoint ?? '')}
+          overlapped={showWebApps}
+          right={
             <IconButton
               icon="information-outline"
               iconColor="#FFFFFF"
               accessibilityLabel="Configuration"
               onPress={() => setInfoDialogVisible(true)}
             />
-          </View>
+          }
+        >
           <View style={styles.profileRow}>
             <View style={styles.avatar}>
               <Icon source="account-outline" size={30} color={HERO_COLOR} />
@@ -685,9 +665,14 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
               </Text>
             </View>
           </View>
-        </View>
+        </ScreenHero>
 
-        <View style={styles.body}>
+        <View
+          style={[
+            styles.body,
+            showWebApps ? styles.bodyOverlap : styles.bodyBelow,
+          ]}
+        >
           {showWebApps ? (
             <View style={[...cardStyle, styles.webAppsCard]}>
               <Text style={[styles.sectionLabel, { color: secondaryText }]}>
@@ -739,7 +724,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
             </View>
           ) : null}
 
-          <View style={showWebApps ? null : styles.belowHero}>
+          <View>
             <Text style={[styles.sectionLabel, { color: secondaryText }]}>
               ACCOUNT
             </Text>
