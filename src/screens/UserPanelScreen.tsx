@@ -207,15 +207,26 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
   const [dispatchAction, setDispatchAction] = useState<(() => void) | null>(
     null
   );
+  // Without a session, return to the provider's sign-in screen, keeping the
+  // provider list underneath it.
+  const activeProviderID = activeAuthgearProvider?.id;
+  const backToSignIn = useCallback(() => {
+    if (activeProviderID == null) {
+      navigation.replace('ProviderList');
+      return;
+    }
+    navigation.replace('AuthgearLogin', { providerId: activeProviderID });
+  }, [activeProviderID, navigation]);
+
   const [userInfo, setUserInfo] = useState<UserInfo | null>(
     props.route.params?.userInfo ?? null
   );
 
   useEffect(() => {
     if (user.sessionState !== 'AUTHENTICATED') {
-      setDispatchAction(() => () => navigation.replace('ProviderList'));
+      setDispatchAction(() => backToSignIn);
     }
-  }, [navigation, user.sessionState]);
+  }, [backToSignIn, user.sessionState]);
 
   const updateUserInfo = useCallback(async () => {
     setLoading(true);
@@ -246,10 +257,10 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
     if (userInfo == null) {
       updateUserInfo().catch((e) => {
         ShowError(e);
-        setDispatchAction(() => () => navigation.replace('ProviderList'));
+        setDispatchAction(() => backToSignIn);
       });
     }
-  }, [navigation, updateUserInfo, userInfo]);
+  }, [backToSignIn, updateUserInfo, userInfo]);
 
   const userDisplayName = useMemo(() => {
     if (userInfo == null) {
@@ -313,9 +324,9 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
 
     navigateToUserInfoScreen().catch((e) => {
       ShowError(e);
-      setDispatchAction(() => () => navigation.replace('ProviderList'));
+      setDispatchAction(() => backToSignIn);
     });
-  }, [navigation, updateUserInfo]);
+  }, [backToSignIn, navigation, updateUserInfo]);
 
   const onPressUserSettingsButton = useCallback(() => {
     async function userSettings() {
