@@ -4,7 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Appbar, Text, Button, Divider } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../App';
-import pkg from '../../package.json';
+import DeviceInfo from 'react-native-device-info';
+
+// The native version and build number, as App Store Connect shows them.
+const APP_VERSION = `v${DeviceInfo.getVersion()} (${DeviceInfo.getBuildNumber()})`;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
@@ -67,7 +70,7 @@ const AboutScreen: React.FC<Props> = ({ navigation }) => {
           How OpenID Connect works
         </Button>
 
-        <Text style={styles.version}>Authgear Tools • v{pkg.version}</Text>
+        <Text style={styles.version}>Authgear Tools • {APP_VERSION}</Text>
       </ScrollView>
     </SafeAreaView>
   );
