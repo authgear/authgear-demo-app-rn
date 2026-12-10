@@ -13,6 +13,7 @@
 		13B07FC11A68108700A75B9A /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB71A68108700A75B9A /* main.m */; };
 		775277F62CAE7E360058A83F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 775277F52CAE7E360058A83F /* PrivacyInfo.xcprivacy */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		8D61727815BE6BA7E698270E /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E3D7C0F8C4C07D852E9D401 /* SceneDelegate.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -36,7 +37,9 @@
 		3B4392A12AC88292D35C810B /* Pods-AuthgearDemoAppRN.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-AuthgearDemoAppRN.debug.xcconfig"; path = "Target Support Files/Pods-AuthgearDemoAppRN/Pods-AuthgearDemoAppRN.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-AuthgearDemoAppRN.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-AuthgearDemoAppRN.release.xcconfig"; path = "Target Support Files/Pods-AuthgearDemoAppRN/Pods-AuthgearDemoAppRN.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-AuthgearDemoAppRN.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-AuthgearDemoAppRN.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E3D7C0F8C4C07D852E9D401 /* SceneDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = SceneDelegate.m; path = AuthgearDemoAppRN/SceneDelegate.m; sourceTree = "<group>"; };
 		775277F52CAE7E360058A83F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		77EE93A655AF936B2B9D9D8D /* SceneDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = SceneDelegate.h; path = AuthgearDemoAppRN/SceneDelegate.h; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = AuthgearDemoAppRN/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -70,6 +73,8 @@
 				775277F52CAE7E360058A83F /* PrivacyInfo.xcprivacy */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB71A68108700A75B9A /* main.m */,
+				77EE93A655AF936B2B9D9D8D /* SceneDelegate.h */,
+				5E3D7C0F8C4C07D852E9D401 /* SceneDelegate.m */,
 			);
 			name = AuthgearDemoAppRN;
 			sourceTree = "<group>";
@@ -309,6 +314,7 @@
 			files = (
 				13B07FBC1A68108700A75B9A /* AppDelegate.mm in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,
+				8D61727815BE6BA7E698270E /* SceneDelegate.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
