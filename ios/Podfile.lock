@@ -5,7 +5,7 @@ PODS:
   - AppAuth/Core (2.1.0)
   - AppAuth/ExternalUserAgent (2.1.0):
     - AppAuth/Core
-  - authgear-react-native (6.0.0):
+  - authgear-react-native (7.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2300,7 +2300,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   AppAuth: ef4da5a3fc2e10b90c09a0a94a9baeaedc0341d5
-  authgear-react-native: 9ad119dbe54d1aa0c02a4e2baec5b7964da4c037
+  authgear-react-native: 568091f5afac1cb4f5abedde3b399089f50a583f
   FBLazyVector: 3c3be9a019176b5699455f7f66c5444b78a411c6
   hermes-engine: 852690edea9396212706d2a0ba9b9f58a4a56460
   RCTDeprecation: bccb6545c26db881ecddfd83a3f9ea82aba1605f
