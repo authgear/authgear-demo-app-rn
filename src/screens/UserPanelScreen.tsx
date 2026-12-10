@@ -164,7 +164,9 @@ const styles = StyleSheet.create({
   configValue: { fontSize: 15, flexShrink: 1, textAlign: 'right' },
   configValueMono: { fontSize: 13, fontFamily: 'Menlo' },
   sheetButtons: { flexDirection: 'row', gap: 10 },
+  // flex: 1 shares a row; a button alone in the sheet's column would collapse.
   sheetButton: { flex: 1, borderRadius: 14 },
+  sheetSoloButton: { borderRadius: 14 },
   sheetButtonContent: { minHeight: 50 },
   sheetIconCircle: {
     alignSelf: 'center',
@@ -848,7 +850,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
         {userInfo?.isAnonymous ? null : (
           <Button
             mode="contained"
-            style={styles.sheetButton}
+            style={styles.sheetSoloButton}
             contentStyle={styles.sheetButtonContent}
             onPress={onReauthenticateFromAuthTime}
           >
@@ -883,7 +885,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
         <Button
           mode="contained"
           buttonColor={ERROR_COLOR}
-          style={styles.sheetButton}
+          style={styles.sheetSoloButton}
           contentStyle={styles.sheetButtonContent}
           onPress={onLogout}
         >
