@@ -685,7 +685,11 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
                     <Pressable
                       key={webApp.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`Open ${webApp.name}`}
+                      accessibilityLabel={
+                        webApp.openInSafari
+                          ? `Open ${webApp.name} in Safari`
+                          : `Open ${webApp.name}`
+                      }
                       style={[styles.tile, { borderColor: separatorColor }]}
                       onPress={() => onOpenWebApp(webApp)}
                     >
@@ -701,7 +705,11 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
                           <Icon source="web" size={22} color={tint.ink} />
                         </View>
                         <Icon
-                          source="arrow-top-right"
+                          source={
+                            webApp.openInSafari
+                              ? 'open-in-new'
+                              : 'arrow-top-right'
+                          }
                           size={18}
                           color={secondaryText}
                         />

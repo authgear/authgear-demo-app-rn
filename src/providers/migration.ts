@@ -50,7 +50,7 @@ export function normalizeStoredProvider(provider: Provider): Provider {
     legacy.uiImplementation != null &&
     legacy.customWebViewNavBarColor != null &&
     legacy.preAuthenticatedURLEnabled != null &&
-    legacy.webApps != null
+    legacy.webApps?.every((w) => w.openInSafari != null) === true
   ) {
     return provider;
   }
@@ -63,6 +63,9 @@ export function normalizeStoredProvider(provider: Provider): Provider {
     customWebViewNavBarColor:
       legacy.customWebViewNavBarColor ?? DEFAULT_CUSTOM_WEBVIEW_NAV_BAR_COLOR,
     preAuthenticatedURLEnabled: legacy.preAuthenticatedURLEnabled ?? false,
-    webApps: legacy.webApps ?? [],
+    webApps: (legacy.webApps ?? []).map((w) => ({
+      ...w,
+      openInSafari: w.openInSafari ?? false,
+    })),
   };
 }

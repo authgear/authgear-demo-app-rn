@@ -14,6 +14,8 @@ export interface WebApp {
   name: string;
   clientID: string;
   url: string;
+  // Opens in Safari (the system browser) instead of an in-app web view.
+  openInSafari: boolean;
 }
 
 export interface BaseProvider {
