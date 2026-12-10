@@ -29,22 +29,17 @@
   self.reactNativeDelegate = [ReactNativeDelegate new];
   self.reactNativeFactory = [[RCTReactNativeFactory alloc] initWithDelegate:self.reactNativeDelegate];
   self.reactNativeDelegate.dependencyProvider = [RCTAppDependencyProvider new];
-  self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-  [self.reactNativeFactory startReactNativeWithModuleName:@"AuthgearDemoAppRN"
-                                                 inWindow:self.window
-                                        initialProperties:@{}
-                                            launchOptions:launchOptions];
   return true;
 }
 
-- (BOOL)application:(UIApplication *)app
-            openURL:(NSURL *)url
-            options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options
+// The window is created by SceneDelegate: apps built with the iOS 27 SDK
+// must use the scene life cycle.
+- (UISceneConfiguration *)application:(UIApplication *)application
+    configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession
+                                   options:(UISceneConnectionOptions *)options
 {
-  if ([self.authorizationFlowManagerDelegate resumeExternalUserAgentFlowWithURL:url]) {
-    return YES;
-  }
-  return NO;
+  return [[UISceneConfiguration alloc] initWithName:@"Default Configuration"
+                                        sessionRole:connectingSceneSession.role];
 }
 
 @end
