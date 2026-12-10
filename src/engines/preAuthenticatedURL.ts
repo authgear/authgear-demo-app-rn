@@ -4,6 +4,7 @@ import authgear, {
 } from '@authgear/react-native';
 import { redirectURI } from '../App';
 import { WebApp } from '../providers/types';
+import { displayHost } from '../util/url';
 
 // Opens the web app in an in-app web view, signed in with the current session.
 export async function openWebApp(webApp: WebApp): Promise<void> {
@@ -32,6 +33,5 @@ export async function openWebApp(webApp: WebApp): Promise<void> {
 }
 
 export function webAppHost(webApp: WebApp): string {
-  const match = /^https?:\/\/([^/?#]+)/i.exec(webApp.url);
-  return match?.[1] ?? webApp.url;
+  return displayHost(webApp.url);
 }
