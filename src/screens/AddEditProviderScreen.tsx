@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Appbar,
@@ -10,6 +10,7 @@ import {
   SegmentedButtons,
   Switch,
   Text,
+  Icon,
   IconButton,
   MD2Theme,
   useTheme,
@@ -24,6 +25,7 @@ import {
   OIDCProvider,
   Provider,
   UIImplementationOption,
+  WebApp,
   isAuthgearProvider,
   isOIDCProvider,
 } from '../providers/types';
@@ -35,6 +37,8 @@ import { isAutoFilledName } from '../util/displayName';
 import { OIDC_REDIRECT_URL } from '../engines/oidc';
 import ShowError from '../ShowError';
 import { providerPresets, ProviderPreset } from '../providers/presets';
+import { webAppHost } from '../engines/preAuthenticatedURL';
+import WebAppEditor from './WebAppEditor';
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
@@ -61,6 +65,32 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   presetChip: { marginRight: 8, marginBottom: 8 },
+  webAppList: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  webAppRow: {
+    minHeight: 56,
+    paddingVertical: 6,
+    paddingLeft: 12,
+    paddingRight: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  webAppRowText: { flex: 1, minWidth: 0 },
+  webAppName: { fontSize: 16 },
+  webAppHost: { fontSize: 13 },
+  addWebAppRow: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  addWebAppText: { fontSize: 15, fontWeight: '600' },
 });
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditProvider'>;
@@ -112,6 +142,30 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
   const [allowPasscode, setAllowPasscode] = useState<boolean>(
     authgearExisting?.allowFallbackToPasscodeInBiometric ?? false
   );
+  const [preAuthEnabled, setPreAuthEnabled] = useState<boolean>(
+    authgearExisting?.preAuthenticatedURLEnabled ?? false
+  );
+  const [webApps, setWebApps] = useState<WebApp[]>(
+    authgearExisting?.webApps ?? []
+  );
+  // undefined: editor closed. null: adding a new web app.
+  const [editingWebApp, setEditingWebApp] = useState<WebApp | null | undefined>(
+    undefined
+  );
+
+  const onSaveWebApp = (webApp: WebApp) => {
+    setWebApps((list) =>
+      list.some((w) => w.id === webApp.id)
+        ? list.map((w) => (w.id === webApp.id ? webApp : w))
+        : [...list, webApp]
+    );
+    setEditingWebApp(undefined);
+  };
+
+  const onDeleteWebApp = (id: string) => {
+    setWebApps((list) => list.filter((w) => w.id !== id));
+    setEditingWebApp(undefined);
+  };
 
   // OIDC fields
   const oidcExisting =
@@ -150,6 +204,8 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
         uiImplementation,
         customWebViewNavBarColor: navBarColor.trim(),
         allowFallbackToPasscodeInBiometric: allowPasscode,
+        preAuthenticatedURLEnabled: preAuthEnabled,
+        webApps,
       };
       provider = authgear;
     } else {
@@ -264,6 +320,82 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text>Share session with system browser</Text>
               <Switch value={shareSSO} onValueChange={setShareSSO} />
             </View>
+            <View style={styles.toggleRow}>
+              <Text>Pre-authenticated URL</Text>
+              <Switch
+                value={preAuthEnabled}
+                onValueChange={setPreAuthEnabled}
+              />
+            </View>
+            {preAuthEnabled ? (
+              <>
+                <View
+                  style={[
+                    styles.webAppList,
+                    {
+                      borderColor: theme.colors.disabled,
+                      backgroundColor: theme.colors.surface,
+                    },
+                  ]}
+                >
+                  {webApps.map((webApp) => (
+                    <Pressable
+                      key={webApp.id}
+                      accessibilityRole="button"
+                      style={[
+                        styles.webAppRow,
+                        {
+                          borderBottomColor: theme.colors.disabled,
+                          borderBottomWidth: StyleSheet.hairlineWidth,
+                        },
+                      ]}
+                      onPress={() => setEditingWebApp(webApp)}
+                    >
+                      <View style={styles.webAppRowText}>
+                        <Text style={styles.webAppName}>{webApp.name}</Text>
+                        <Text
+                          style={[
+                            styles.webAppHost,
+                            { color: theme.colors.disabled },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {webAppHost(webApp)}
+                        </Text>
+                      </View>
+                      <Icon
+                        source="chevron-right"
+                        size={20}
+                        color={theme.colors.disabled}
+                      />
+                    </Pressable>
+                  ))}
+                  <Pressable
+                    accessibilityRole="button"
+                    style={styles.addWebAppRow}
+                    onPress={() => setEditingWebApp(null)}
+                  >
+                    <Icon
+                      source="plus"
+                      size={20}
+                      color={theme.colors.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.addWebAppText,
+                        { color: theme.colors.primary },
+                      ]}
+                    >
+                      Add web app
+                    </Text>
+                  </Pressable>
+                </View>
+                <Text style={{ ...styles.hint, color: theme.colors.disabled }}>
+                  Each web app opens already signed in. Takes effect at your
+                  next sign-in.
+                </Text>
+              </>
+            ) : null}
             <View style={styles.radioSection}>
               <Text>Authentication UI</Text>
               <RadioButton.Group
@@ -396,6 +528,12 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
           </Button>
         ) : null}
       </ScrollView>
+      <WebAppEditor
+        webApp={editingWebApp}
+        onSave={onSaveWebApp}
+        onDelete={onDeleteWebApp}
+        onDismiss={() => setEditingWebApp(undefined)}
+      />
     </SafeAreaView>
   );
 };

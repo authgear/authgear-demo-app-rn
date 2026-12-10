@@ -1,12 +1,19 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import {
-  Appbar,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
   Button,
-  Card,
   Dialog,
-  Divider,
+  Icon,
+  IconButton,
   MD2Theme,
   Text,
   useTheme,
@@ -15,39 +22,173 @@ import { getBiometricOptions, RootStackParamList } from '../App';
 import { useProviders } from '../context/ProvidersProvider';
 import ShowError from '../ShowError';
 import AppDialog from '../AppDialog';
+import BottomSheet from '../BottomSheet';
+import { openWebApp, webAppHost } from '../engines/preAuthenticatedURL';
+import { WebApp } from '../providers/types';
 import authgear, { Page, UserInfo } from '@authgear/react-native';
 import LoadingSpinner from '../LoadingSpinner';
 import { redirectURI, wechatRedirectURI } from '../App';
 import { useUser } from '../context/UserProvider';
 
+const HERO_COLOR = '#0A6CC2';
+const HERO_TEXT_SECONDARY = '#E3F0FF';
+const ERROR_COLOR = '#B00020';
+
+// Tints for the web app tiles, cycled by position.
+const TILE_TINTS = [
+  { light: '#FFF0E6', dark: 'rgba(194, 65, 12, 0.25)', ink: '#C2410C' },
+  { light: '#E7F6EC', dark: 'rgba(30, 123, 60, 0.25)', ink: '#1E7B3C' },
+  { light: '#F1EAFE', dark: 'rgba(112, 72, 232, 0.25)', ink: '#6741D9' },
+  { light: '#EAF5FF', dark: 'rgba(10, 108, 194, 0.25)', ink: '#0A6CC2' },
+];
+
 const styles = StyleSheet.create({
-  container: {
-    margin: 16,
+  hero: {
+    backgroundColor: HERO_COLOR,
+    paddingLeft: 20,
+    paddingRight: 6,
+    paddingBottom: 64,
   },
-  contentText: {
-    fontSize: 16,
-    fontWeight: '400',
-    lineHeight: 24,
-  },
-
-  dialogText: {
-    fontSize: 14,
-    fontWeight: '400',
-    lineHeight: 20,
-  },
-
-  userInfoCard: {
-    marginVertical: 16,
-  },
-
-  buttonContainer: {
-    marginVertical: 8,
-  },
-  buttonContent: {
-    marginVertical: 8,
+  heroTop: {
     flexDirection: 'row',
-    justifyContent: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
+  heroTitleBlock: { flex: 1, minWidth: 0 },
+  heroTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '600' },
+  heroSubtitle: { color: HERO_TEXT_SECONDARY, fontSize: 13 },
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginTop: 20,
+    paddingRight: 14,
+  },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileText: { flex: 1, minWidth: 0, gap: 4 },
+  welcome: { color: HERO_TEXT_SECONDARY, fontSize: 14 },
+  displayName: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '600',
+    lineHeight: 26,
+  },
+  userID: { color: HERO_TEXT_SECONDARY, fontSize: 12, fontFamily: 'Menlo' },
+  body: {
+    marginTop: -44,
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+    gap: 18,
+  },
+  card: {
+    borderRadius: 18,
+    shadowColor: '#102440',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  webAppsCard: { padding: 14, paddingTop: 16 },
+  // The body overlaps the hero; without the web apps card, clear it.
+  belowHero: { marginTop: 44 },
+  sectionLabel: {
+    marginLeft: 4,
+    marginBottom: 8,
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+  },
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
+    padding: 14,
+    gap: 12,
+  },
+  tileTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  tileIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileName: { fontSize: 16, fontWeight: '600' },
+  tileHost: { fontSize: 12 },
+  list: { overflow: 'hidden' },
+  row: {
+    minHeight: 50,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  rowIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowLabel: { flex: 1, fontSize: 16 },
+  rowTrailing: { fontSize: 14 },
+  logoutButton: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  logoutText: { color: ERROR_COLOR, fontSize: 16, fontWeight: '600' },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sheetHeaderIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetTitle: { fontSize: 20, fontWeight: '600' },
+  sheetSubtitle: { fontSize: 13 },
+  configRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: 16,
+    paddingVertical: 11,
+  },
+  configKey: { fontSize: 15, flexShrink: 0 },
+  configValue: { fontSize: 15, flexShrink: 1, textAlign: 'right' },
+  configValueMono: { fontSize: 13, fontFamily: 'Menlo' },
+  sheetButtons: { flexDirection: 'row', gap: 10 },
+  sheetButton: { flex: 1, borderRadius: 14 },
+  sheetButtonContent: { minHeight: 50 },
+  sheetIconCircle: {
+    alignSelf: 'center',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetCenter: { alignItems: 'center', gap: 6 },
+  authTime: { fontSize: 28, fontWeight: '700' },
+  sheetBody: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  sheetMono: { fontSize: 12, fontFamily: 'Menlo' },
+  dialogText: { fontSize: 14, fontWeight: '400', lineHeight: 20 },
 });
 
 type UserPanelScreenProps = NativeStackScreenProps<
@@ -60,6 +201,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
   const theme = useTheme<MD2Theme>();
   const { activeAuthgearProvider } = useProviders();
   const user = useUser();
+  const insets = useSafeAreaInsets();
 
   const [infoDialogVisible, setInfoDialogVisible] = useState(false);
   const [authTimeDialogVisible, setAuthTimeDialogVisible] = useState(false);
@@ -344,85 +486,424 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
     });
   }, []);
 
+  const onOpenWebApp = useCallback((webApp: WebApp) => {
+    openWebApp(webApp).catch((e) => {
+      ShowError(e);
+    });
+  }, []);
+
+  const onReauthenticateFromAuthTime = useCallback(() => {
+    setAuthTimeDialogVisible(false);
+    // Let the sheet finish closing before presenting the authentication UI.
+    setTimeout(onReauthenticate, 400);
+  }, [onReauthenticate]);
+
+  const isDark = theme.dark;
+  const logoutTint = isDark ? 'rgba(176, 0, 32, 0.25)' : '#FDECEE';
+  const iconTint = isDark ? 'rgba(10, 108, 194, 0.25)' : '#EAF5FF';
+  const iconInk = isDark ? '#7CC0FF' : HERO_COLOR;
+  const separatorColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#EEF0F3';
+  const secondaryText = theme.colors.disabled;
+  const cardStyle = [styles.card, { backgroundColor: theme.colors.surface }];
+
+  const showWebApps =
+    activeAuthgearProvider?.preAuthenticatedURLEnabled === true &&
+    activeAuthgearProvider.webApps.length > 0;
+
+  const authTime = authgear.getAuthTime();
+
+  const renderRow = (opts: {
+    icon: string;
+    label: string;
+    onPress: () => void;
+    trailing?: string;
+    last?: boolean;
+  }) => (
+    <TouchableOpacity
+      key={opts.label}
+      accessibilityRole="button"
+      style={[
+        styles.row,
+        opts.last
+          ? null
+          : {
+              borderBottomWidth: StyleSheet.hairlineWidth,
+              borderBottomColor: separatorColor,
+            },
+      ]}
+      onPress={opts.onPress}
+    >
+      <View style={[styles.rowIcon, { backgroundColor: iconTint }]}>
+        <Icon source={opts.icon} size={19} color={iconInk} />
+      </View>
+      <Text style={styles.rowLabel}>{opts.label}</Text>
+      {opts.trailing != null ? (
+        <Text style={[styles.rowTrailing, { color: secondaryText }]}>
+          {opts.trailing}
+        </Text>
+      ) : null}
+      <Icon source="chevron-right" size={18} color={secondaryText} />
+    </TouchableOpacity>
+  );
+
+  const accountRows: Parameters<typeof renderRow>[0][] = [
+    {
+      icon: 'account-outline',
+      label: 'User Information',
+      onPress: onPressUserInfoButton,
+    },
+    {
+      icon: 'cog-outline',
+      label: 'User Settings',
+      onPress: onPressUserSettingsButton,
+    },
+  ];
+  if (userInfo?.isAnonymous) {
+    accountRows.push({
+      icon: 'account-arrow-up-outline',
+      label: 'Promote User',
+      onPress: onPressPromoteUserButton,
+    });
+  } else {
+    accountRows.push(
+      {
+        icon: 'key-outline',
+        label: 'Change Password',
+        onPress: onPressChangePasswordButton,
+      },
+      {
+        icon: 'face-recognition',
+        label: 'Biometric Login',
+        trailing: user.isBiometricEnabled ? 'On' : 'Off',
+        onPress: user.isBiometricEnabled
+          ? () => setDisableBiometricDialogVisible(true)
+          : onPressEnableBiometricButton,
+      },
+      {
+        icon: 'refresh',
+        label: 'Reauthenticate',
+        onPress: () => setReauthDialogVisible(true),
+      }
+    );
+  }
+  accountRows.push({
+    icon: 'clock-outline',
+    label: 'Show Auth Time',
+    onPress: () => setAuthTimeDialogVisible(true),
+  });
+
+  const configRows: { key: string; value: string; mono?: boolean }[] = [
+    {
+      key: 'Endpoint',
+      value: (activeAuthgearProvider?.endpoint ?? '').replace(
+        /^https?:\/\//,
+        ''
+      ),
+      mono: true,
+    },
+    {
+      key: 'Client ID',
+      value: activeAuthgearProvider?.clientID ?? '',
+      mono: true,
+    },
+    {
+      key: 'AuthUI color scheme',
+      value: activeAuthgearProvider?.explicitColorScheme ?? 'System',
+    },
+    {
+      key: 'Logout on app quit',
+      value: activeAuthgearProvider?.useTransientTokenStorage ? 'On' : 'Off',
+    },
+    {
+      key: 'Share session with browser',
+      value: activeAuthgearProvider?.shareSessionWithSystemBrowser
+        ? 'On'
+        : 'Off',
+    },
+    {
+      key: 'UI implementation',
+      value:
+        activeAuthgearProvider?.uiImplementation ??
+        'asWebAuthenticationSession',
+    },
+    {
+      key: 'Passcode fallback',
+      value: activeAuthgearProvider?.allowFallbackToPasscodeInBiometric
+        ? 'On'
+        : 'Off',
+    },
+    {
+      key: 'Pre-authenticated URL',
+      value: activeAuthgearProvider?.preAuthenticatedURLEnabled
+        ? ['On', ...activeAuthgearProvider.webApps.map((w) => w.name)].join(
+            activeAuthgearProvider.webApps.length > 0 ? ' · ' : ''
+          )
+        : 'Off',
+    },
+  ];
+
   return (
     <>
       <LoadingSpinner loading={loading} />
+      <StatusBar barStyle="light-content" />
 
-      <Appbar.Header>
-        <Appbar.Content title="Authgear" />
-        <Appbar.Action
-          icon="information-outline"
-          onPress={() => setInfoDialogVisible(true)}
-        />
-      </Appbar.Header>
+      <ScrollView
+        style={{ backgroundColor: theme.colors.background }}
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
+      >
+        <View style={[styles.hero, { paddingTop: insets.top + 4 }]}>
+          <View style={styles.heroTop}>
+            <View style={styles.heroTitleBlock}>
+              <Text style={styles.heroTitle} numberOfLines={1}>
+                {activeAuthgearProvider?.name ?? 'Authgear'}
+              </Text>
+              <Text style={styles.heroSubtitle} numberOfLines={1}>
+                {(activeAuthgearProvider?.endpoint ?? '').replace(
+                  /^https?:\/\//,
+                  ''
+                )}
+              </Text>
+            </View>
+            <IconButton
+              icon="information-outline"
+              iconColor="#FFFFFF"
+              accessibilityLabel="Configuration"
+              onPress={() => setInfoDialogVisible(true)}
+            />
+          </View>
+          <View style={styles.profileRow}>
+            <View style={styles.avatar}>
+              <Icon source="account-outline" size={30} color={HERO_COLOR} />
+            </View>
+            <View style={styles.profileText}>
+              <Text style={styles.welcome}>Welcome back</Text>
+              <Text style={styles.displayName} numberOfLines={1}>
+                {userDisplayName ?? ' '}
+              </Text>
+              <Text style={styles.userID} numberOfLines={1}>
+                {userInfo?.sub ?? ' '}
+              </Text>
+            </View>
+          </View>
+        </View>
 
-      <AppDialog
+        <View style={styles.body}>
+          {showWebApps ? (
+            <View style={[...cardStyle, styles.webAppsCard]}>
+              <Text style={[styles.sectionLabel, { color: secondaryText }]}>
+                WEB APPS
+              </Text>
+              <View style={styles.tileGrid}>
+                {activeAuthgearProvider?.webApps.map((webApp, index) => {
+                  const tint = TILE_TINTS[index % TILE_TINTS.length];
+                  return (
+                    <Pressable
+                      key={webApp.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open ${webApp.name}`}
+                      style={[styles.tile, { borderColor: separatorColor }]}
+                      onPress={() => onOpenWebApp(webApp)}
+                    >
+                      <View style={styles.tileTop}>
+                        <View
+                          style={[
+                            styles.tileIcon,
+                            {
+                              backgroundColor: isDark ? tint.dark : tint.light,
+                            },
+                          ]}
+                        >
+                          <Icon source="web" size={22} color={tint.ink} />
+                        </View>
+                        <Icon
+                          source="arrow-top-right"
+                          size={18}
+                          color={secondaryText}
+                        />
+                      </View>
+                      <View>
+                        <Text style={styles.tileName} numberOfLines={1}>
+                          {webApp.name}
+                        </Text>
+                        <Text
+                          style={[styles.tileHost, { color: secondaryText }]}
+                          numberOfLines={1}
+                        >
+                          {webAppHost(webApp)}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={showWebApps ? null : styles.belowHero}>
+            <Text style={[styles.sectionLabel, { color: secondaryText }]}>
+              ACCOUNT
+            </Text>
+            <View style={[...cardStyle, styles.list]}>
+              {accountRows.map((row, index) =>
+                renderRow({ ...row, last: index === accountRows.length - 1 })
+              )}
+            </View>
+          </View>
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[...cardStyle, styles.logoutButton]}
+            onPress={() => setLogoutDialogVisible(true)}
+          >
+            <Icon source="logout" size={20} color={ERROR_COLOR} />
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+
+      <BottomSheet
         visible={infoDialogVisible}
         onDismiss={() => setInfoDialogVisible(false)}
       >
-        <Dialog.Title>Configuration</Dialog.Title>
-        <Dialog.Content>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            Endpoint: {activeAuthgearProvider?.endpoint}
-          </Text>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            Client ID: {activeAuthgearProvider?.clientID}
-          </Text>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            AUTHUI Color Scheme:{' '}
-            {activeAuthgearProvider?.explicitColorScheme ?? 'System'}
-          </Text>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            Logout upon app quit (Transient TokenStorage):{' '}
-            {activeAuthgearProvider?.useTransientTokenStorage.toString()}
-          </Text>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            Share Session with Device Browser (Enable SSO):{' '}
-            {activeAuthgearProvider?.shareSessionWithSystemBrowser.toString()}
-          </Text>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            UI Implementation:{' '}
-            {activeAuthgearProvider?.uiImplementation ??
-              'asWebAuthenticationSession'}
-          </Text>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button onPress={() => setInfoDialogVisible(false)}>Dismiss</Button>
-        </Dialog.Actions>
-      </AppDialog>
+        <View style={styles.sheetHeader}>
+          <View style={[styles.sheetHeaderIcon, { backgroundColor: iconTint }]}>
+            <Icon source="cog-outline" size={22} color={iconInk} />
+          </View>
+          <View>
+            <Text style={styles.sheetTitle}>
+              {activeAuthgearProvider?.name ?? 'Authgear'}
+            </Text>
+            <Text style={[styles.sheetSubtitle, { color: secondaryText }]}>
+              Provider configuration
+            </Text>
+          </View>
+        </View>
+        <View>
+          {configRows.map((row, index) => (
+            <View
+              key={row.key}
+              style={[
+                styles.configRow,
+                index === configRows.length - 1
+                  ? null
+                  : {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: separatorColor,
+                    },
+              ]}
+            >
+              <Text style={[styles.configKey, { color: secondaryText }]}>
+                {row.key}
+              </Text>
+              <Text
+                style={[
+                  styles.configValue,
+                  row.mono ? styles.configValueMono : null,
+                ]}
+              >
+                {row.value}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.sheetButtons}>
+          <Button
+            mode="contained-tonal"
+            style={styles.sheetButton}
+            contentStyle={styles.sheetButtonContent}
+            onPress={() => {
+              setInfoDialogVisible(false);
+              if (activeAuthgearProvider != null) {
+                navigation.navigate('AddEditProvider', {
+                  providerId: activeAuthgearProvider.id,
+                });
+              }
+            }}
+          >
+            Edit provider
+          </Button>
+          <Button
+            mode="contained"
+            style={styles.sheetButton}
+            contentStyle={styles.sheetButtonContent}
+            onPress={() => setInfoDialogVisible(false)}
+          >
+            Done
+          </Button>
+        </View>
+      </BottomSheet>
 
-      <AppDialog
+      <BottomSheet
         visible={authTimeDialogVisible}
         onDismiss={() => setAuthTimeDialogVisible(false)}
       >
-        <Dialog.Title>Auth Time</Dialog.Title>
-        <Dialog.Content>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            {authgear.getAuthTime()?.toISOString()}
+        <View style={[styles.sheetIconCircle, { backgroundColor: iconTint }]}>
+          <Icon source="clock-outline" size={28} color={iconInk} />
+        </View>
+        <View style={styles.sheetCenter}>
+          <Text style={styles.sheetTitle}>Last authenticated</Text>
+          <Text style={styles.authTime}>
+            {authTime?.toLocaleTimeString() ?? 'Unknown'}
           </Text>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button onPress={() => setAuthTimeDialogVisible(false)}>
-            Dismiss
+          <Text style={[styles.sheetBody, { color: secondaryText }]}>
+            {authTime?.toDateString() ?? ''}
+          </Text>
+          <Text style={[styles.sheetMono, { color: secondaryText }]}>
+            {authTime?.toISOString() ?? ''}
+          </Text>
+        </View>
+        {userInfo?.isAnonymous ? null : (
+          <Button
+            mode="contained"
+            style={styles.sheetButton}
+            contentStyle={styles.sheetButtonContent}
+            onPress={onReauthenticateFromAuthTime}
+          >
+            Reauthenticate
           </Button>
-        </Dialog.Actions>
-      </AppDialog>
+        )}
+        <Button
+          mode="text"
+          contentStyle={styles.sheetButtonContent}
+          onPress={() => setAuthTimeDialogVisible(false)}
+        >
+          Close
+        </Button>
+      </BottomSheet>
 
-      <AppDialog
+      <BottomSheet
         visible={logoutDialogVisible}
         onDismiss={() => setLogoutDialogVisible(false)}
       >
-        <Dialog.Title>Logout?</Dialog.Title>
-        <Dialog.Content>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
-            Are you sure to logout?
+        <View style={[styles.sheetIconCircle, { backgroundColor: logoutTint }]}>
+          <Icon source="logout" size={26} color={ERROR_COLOR} />
+        </View>
+        <View style={styles.sheetCenter}>
+          <Text style={styles.sheetTitle}>
+            Log out of {activeAuthgearProvider?.name ?? 'Authgear'}?
           </Text>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button onPress={() => setLogoutDialogVisible(false)}>Cancel</Button>
-          <Button onPress={onLogout}>Logout</Button>
-        </Dialog.Actions>
-      </AppDialog>
+          <Text style={[styles.sheetBody, { color: secondaryText }]}>
+            This ends your session on this device. You can sign in again any
+            time.
+          </Text>
+        </View>
+        <Button
+          mode="contained"
+          buttonColor={ERROR_COLOR}
+          style={styles.sheetButton}
+          contentStyle={styles.sheetButtonContent}
+          onPress={onLogout}
+        >
+          Logout
+        </Button>
+        <Button
+          mode="text"
+          contentStyle={styles.sheetButtonContent}
+          onPress={() => setLogoutDialogVisible(false)}
+        >
+          Cancel
+        </Button>
+      </BottomSheet>
 
       <AppDialog
         visible={reauthDialogVisible}
@@ -430,7 +911,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
       >
         <Dialog.Title>Reauthenticate user?</Dialog.Title>
         <Dialog.Content>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
+          <Text style={[styles.dialogText, { color: secondaryText }]}>
             The auth time will be updated after reauthentication. This is useful
             to identify the users before sensitive operations.
           </Text>
@@ -447,7 +928,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
       >
         <Dialog.Title>Reauth success</Dialog.Title>
         <Dialog.Content>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
+          <Text style={[styles.dialogText, { color: secondaryText }]}>
             The auth time is now {authgear.getAuthTime()?.toISOString()}
           </Text>
         </Dialog.Content>
@@ -464,7 +945,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
       >
         <Dialog.Title>Disable Biometric Login?</Dialog.Title>
         <Dialog.Content>
-          <Text style={[styles.dialogText, { color: theme.colors.disabled }]}>
+          <Text style={[styles.dialogText, { color: secondaryText }]}>
             This will remove the biometric key from this device.
           </Text>
         </Dialog.Content>
@@ -475,113 +956,6 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
           <Button onPress={onDisableBiometric}>Disable</Button>
         </Dialog.Actions>
       </AppDialog>
-
-      <View style={styles.container}>
-        <Text style={styles.contentText}>Welcome!</Text>
-
-        <Card.Title
-          title={userDisplayName}
-          subtitle={userInfo?.sub}
-          style={[
-            styles.userInfoCard,
-            // @ts-expect-error
-            { backgroundColor: theme.colors.shadedBackground },
-          ]}
-        />
-
-        <View style={styles.buttonContainer}>
-          <Button
-            compact={true}
-            uppercase={false}
-            contentStyle={styles.buttonContent}
-            onPress={onPressUserInfoButton}
-          >
-            <Text style={styles.contentText}>User Information</Text>
-          </Button>
-          <Divider />
-          <Button
-            compact={true}
-            uppercase={false}
-            contentStyle={styles.buttonContent}
-            onPress={onPressUserSettingsButton}
-          >
-            <Text style={styles.contentText}>User Settings</Text>
-          </Button>
-          <Divider />
-          {userInfo?.isAnonymous ? null : (
-            <>
-              <Button
-                compact={true}
-                uppercase={false}
-                contentStyle={styles.buttonContent}
-                onPress={onPressChangePasswordButton}
-              >
-                <Text style={styles.contentText}>Change Password</Text>
-              </Button>
-              <Divider />
-              <Button
-                compact={true}
-                uppercase={false}
-                contentStyle={styles.buttonContent}
-                onPress={
-                  user.isBiometricEnabled
-                    ? () => setDisableBiometricDialogVisible(true)
-                    : onPressEnableBiometricButton
-                }
-              >
-                <Text style={styles.contentText}>
-                  {user.isBiometricEnabled
-                    ? 'Disable Biometric Login'
-                    : 'Enable Biometric Login'}
-                </Text>
-              </Button>
-              <Divider />
-              <Button
-                compact={true}
-                uppercase={false}
-                contentStyle={styles.buttonContent}
-                onPress={() => setReauthDialogVisible(true)}
-              >
-                <Text style={styles.contentText}>Reauthenticate</Text>
-              </Button>
-              <Divider />
-            </>
-          )}
-          <Button
-            compact={true}
-            uppercase={false}
-            contentStyle={styles.buttonContent}
-            onPress={() => setAuthTimeDialogVisible(true)}
-          >
-            <Text style={styles.contentText}>Show Auth Time</Text>
-          </Button>
-          <Divider />
-          {userInfo?.isAnonymous ? (
-            <>
-              <Button
-                compact={true}
-                uppercase={false}
-                contentStyle={styles.buttonContent}
-                onPress={onPressPromoteUserButton}
-              >
-                <Text style={styles.contentText}>Promote User</Text>
-              </Button>
-              <Divider />
-            </>
-          ) : null}
-          <Button
-            compact={true}
-            uppercase={false}
-            contentStyle={styles.buttonContent}
-            onPress={() => setLogoutDialogVisible(true)}
-          >
-            <Text style={{ ...styles.contentText, color: theme.colors.error }}>
-              Logout
-            </Text>
-          </Button>
-          <Divider />
-        </View>
-      </View>
     </>
   );
 };

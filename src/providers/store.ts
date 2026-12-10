@@ -18,6 +18,8 @@ export const demoAuthgearProvider: AuthgearProvider = {
   uiImplementation: 'asWebAuthenticationSession',
   customWebViewNavBarColor: DEFAULT_CUSTOM_WEBVIEW_NAV_BAR_COLOR,
   allowFallbackToPasscodeInBiometric: false,
+  preAuthenticatedURLEnabled: false,
+  webApps: [],
 };
 
 export function sortPinnedFirst(list: Provider[]): Provider[] {
