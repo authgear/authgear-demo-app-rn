@@ -12,7 +12,6 @@ import {
 import { useProviders } from '../context/ProvidersProvider';
 import { isAuthgearProvider } from '../providers/types';
 import ShowError from '../ShowError';
-import LoadingSpinner from '../LoadingSpinner';
 import { useUser } from '../context/UserProvider';
 import authgear from '@authgear/react-native';
 import ScreenHero, { HERO_COLOR, HERO_OVERLAP } from '../ScreenHero';
@@ -55,6 +54,8 @@ const styles = StyleSheet.create({
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthgearLogin'>;
 
+type PendingAction = 'signup' | 'login' | 'biometric' | 'guest';
+
 const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
   const theme = useTheme<MD2Theme>();
   const { providers, activateAuthgear, activeAuthgearProvider } =
@@ -65,7 +66,9 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
   const providerId = route.params.providerId;
   const provider = providers.find((p) => p.id === providerId);
 
-  const [loading, setLoading] = useState<boolean>(false);
+  // The action in progress; its button shows the spinner.
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const loading = pending != null;
   const [dispatchAction, setDispatchAction] = useState<(() => void) | null>(
     null
   );
@@ -88,9 +91,9 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
   const colorScheme = activeAuthgearProvider?.explicitColorScheme ?? undefined;
 
   const authenticate = useCallback(
-    (page: string) => {
+    (page: 'signup' | 'login') => {
       async function auth() {
-        setLoading(true);
+        setPending(page);
         try {
           const { userInfo } = await authgear.authenticate({
             redirectURI,
@@ -102,7 +105,7 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
             () => () => navigation.replace('UserPanel', { userInfo })
           );
         } finally {
-          setLoading(false);
+          setPending(null);
         }
       }
       auth().catch((e) => ShowError(e));
@@ -118,7 +121,7 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const onPressBiometricLogin = useCallback(() => {
     async function biometricLogin() {
-      setLoading(true);
+      setPending('biometric');
       try {
         const options = getBiometricOptions({
           forEnableBiometric: false,
@@ -130,7 +133,7 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
           () => () => navigation.replace('UserPanel', { userInfo })
         );
       } finally {
-        setLoading(false);
+        setPending(null);
       }
     }
     biometricLogin().catch((e) => ShowError(e));
@@ -138,14 +141,14 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const onPressGuestLogin = useCallback(() => {
     async function guestLogin() {
-      setLoading(true);
+      setPending('guest');
       try {
         const { userInfo } = await authgear.authenticateAnonymously();
         setDispatchAction(
           () => () => navigation.replace('UserPanel', { userInfo })
         );
       } finally {
-        setLoading(false);
+        setPending(null);
       }
     }
     guestLogin().catch((e) => ShowError(e));
@@ -156,7 +159,6 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <>
-      <LoadingSpinner loading={loading} />
       <StatusBar barStyle="light-content" />
       <ScrollView
         style={{ backgroundColor: theme.colors.background }}
@@ -191,6 +193,8 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
                 style={styles.button}
                 contentStyle={styles.buttonContent}
                 labelStyle={styles.buttonText}
+                loading={pending === 'biometric'}
+                disabled={loading}
                 onPress={onPressBiometricLogin}
               >
                 Login with biometric
@@ -202,6 +206,8 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
               style={styles.button}
               contentStyle={styles.buttonContent}
               labelStyle={styles.buttonText}
+              loading={pending === 'signup'}
+              disabled={loading}
               onPress={onPressSignup}
             >
               Signup
@@ -212,6 +218,8 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
               style={styles.button}
               contentStyle={styles.buttonContent}
               labelStyle={styles.buttonText}
+              loading={pending === 'login'}
+              disabled={loading}
               onPress={onPressLogin}
             >
               Login
@@ -242,6 +250,8 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
               style={styles.button}
               contentStyle={styles.buttonContent}
               labelStyle={styles.buttonText}
+              loading={pending === 'guest'}
+              disabled={loading}
               onPress={onPressGuestLogin}
             >
               Continue as guest

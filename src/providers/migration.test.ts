@@ -93,10 +93,32 @@ describe('normalizeStoredProvider', () => {
           name: 'Web',
           clientID: 'wc',
           url: 'https://web.example.com/',
+          openInSafari: true,
         },
       ],
     };
     expect(normalizeStoredProvider(provider)).toBe(provider);
+  });
+
+  it('fills in openInSafari on web apps stored without it', () => {
+    const stored = {
+      ...base,
+      uiImplementation: 'webkitWebView',
+      customWebViewNavBarColor: '#123456',
+      preAuthenticatedURLEnabled: true,
+      webApps: [
+        {
+          id: 'w1',
+          name: 'Web',
+          clientID: 'wc',
+          url: 'https://web.example.com/',
+        },
+      ],
+    };
+    const normalized = normalizeStoredProvider(
+      stored as unknown as AuthgearProvider
+    ) as AuthgearProvider;
+    expect(normalized.webApps[0].openInSafari).toBe(false);
   });
 
   it('fills in pre-authenticated URL defaults when missing', () => {

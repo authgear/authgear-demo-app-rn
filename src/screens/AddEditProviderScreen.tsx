@@ -360,7 +360,9 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
                           ]}
                           numberOfLines={1}
                         >
-                          {webAppHost(webApp)}
+                          {webApp.openInSafari
+                            ? `${webAppHost(webApp)} · Safari`
+                            : webAppHost(webApp)}
                         </Text>
                       </View>
                       <Icon

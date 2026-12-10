@@ -1,3 +1,4 @@
+import { Linking } from 'react-native';
 import authgear, {
   CancelError,
   WebKitWebViewUIImplementation,
@@ -6,12 +7,17 @@ import { redirectURI } from '../App';
 import { WebApp } from '../providers/types';
 import { displayHost } from '../util/url';
 
-// Opens the web app in an in-app web view, signed in with the current session.
+// Opens the web app signed in with the current session, in an in-app web view
+// or in Safari.
 export async function openWebApp(webApp: WebApp): Promise<void> {
   const url = await authgear.makePreAuthenticatedURL({
     webApplicationClientID: webApp.clientID,
     webApplicationURI: webApp.url,
   });
+  if (webApp.openInSafari) {
+    await Linking.openURL(url);
+    return;
+  }
   const ui = new WebKitWebViewUIImplementation({
     ios: { navigationBarButtonTintColor: 0xff000000 },
     android: { actionBarButtonTintColor: 0xff000000 },

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Appbar,
   Button,
   MD2Theme,
+  Switch,
   Text,
   TextInput,
   useTheme,
@@ -33,12 +34,14 @@ const WebAppEditor: React.FC<WebAppEditorProps> = ({
   const [name, setName] = useState('');
   const [clientID, setClientID] = useState('');
   const [url, setURL] = useState('');
+  const [openInSafari, setOpenInSafari] = useState(false);
 
   useEffect(() => {
     if (webApp !== undefined) {
       setName(webApp?.name ?? '');
       setClientID(webApp?.clientID ?? '');
       setURL(webApp?.url ?? '');
+      setOpenInSafari(webApp?.openInSafari ?? false);
     }
   }, [webApp]);
 
@@ -56,6 +59,7 @@ const WebAppEditor: React.FC<WebAppEditorProps> = ({
       name: name.trim(),
       clientID: clientID.trim(),
       url: url.trim(),
+      openInSafari,
     });
   };
 
@@ -106,6 +110,13 @@ const WebAppEditor: React.FC<WebAppEditorProps> = ({
             Add the URL&apos;s origin to the pre-authenticated URL allowed
             origins of this app&apos;s client and the web app&apos;s client.
           </Text>
+          <View style={styles.toggleRow}>
+            <Text>Open in Safari</Text>
+            <Switch value={openInSafari} onValueChange={setOpenInSafari} />
+          </View>
+          <Text style={[styles.hint, { color: theme.colors.disabled }]}>
+            Off: opens in an in-app web view.
+          </Text>
           <Button mode="contained" style={styles.saveButton} onPress={save}>
             Save
           </Button>
@@ -130,6 +141,12 @@ const styles = StyleSheet.create({
   content: { padding: 16 },
   field: { marginVertical: 8 },
   hint: { fontSize: 12, marginTop: 4 },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
   saveButton: { marginTop: 24 },
   deleteButton: { marginTop: 12 },
 });
