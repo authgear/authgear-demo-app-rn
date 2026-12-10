@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme, Button, Text, Appbar, MD2Theme } from 'react-native-paper';
+import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme, Button, Icon, Text, MD2Theme } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   getBiometricOptions,
@@ -15,24 +15,42 @@ import ShowError from '../ShowError';
 import LoadingSpinner from '../LoadingSpinner';
 import { useUser } from '../context/UserProvider';
 import authgear from '@authgear/react-native';
+import ScreenHero, { HERO_COLOR, HERO_OVERLAP } from '../ScreenHero';
+import { displayHost } from '../util/url';
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  root: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingLeft: 16,
-    paddingRight: 16,
-    paddingBottom: 32,
+  intro: { alignItems: 'center', gap: 12, marginTop: 24, paddingRight: 14 },
+  introIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  headerContainer: { flexDirection: 'row', paddingTop: 16 },
-  titleContainer: { flex: 1 },
-  titleText: { fontSize: 34, fontWeight: '400', lineHeight: 42 },
-  subTitleText: { fontSize: 14, fontWeight: '400', lineHeight: 20 },
-  actionButtons: { alignItems: 'center' },
-  button: { marginBottom: 20, width: '100%' },
-  buttonContent: { height: 48 },
-  buttonText: { fontSize: 16 },
+  introTitle: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  body: { marginTop: -HERO_OVERLAP, paddingHorizontal: 16, gap: 12 },
+  card: {
+    borderRadius: 18,
+    padding: 16,
+    gap: 12,
+    shadowColor: '#102440',
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  button: { borderRadius: 14 },
+  buttonContent: { height: 50 },
+  buttonText: { fontSize: 16, fontWeight: '600' },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
+  dividerText: { fontSize: 13 },
 });
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthgearLogin'>;
@@ -42,6 +60,7 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
   const { providers, activateAuthgear, activeAuthgearProvider } =
     useProviders();
   const user = useUser();
+  const insets = useSafeAreaInsets();
 
   const providerId = route.params.providerId;
   const provider = providers.find((p) => p.id === providerId);
@@ -132,66 +151,105 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
     guestLogin().catch((e) => ShowError(e));
   }, [navigation]);
 
+  const isDark = theme.dark;
+  const separatorColor = isDark ? 'rgba(255, 255, 255, 0.12)' : '#E3E7ED';
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => navigation.goBack()} />
-        <Appbar.Content title="Authgear" />
-      </Appbar.Header>
-      <View style={styles.root}>
-        <LoadingSpinner loading={loading} />
-        <View style={styles.headerContainer}>
-          <View style={styles.titleContainer}>
-            <Text style={styles.titleText}>{provider?.name ?? 'Authgear'}</Text>
-            <Text
-              style={{ ...styles.subTitleText, color: theme.colors.disabled }}
-            >
-              {activeAuthgearProvider?.endpoint ?? ''}
-            </Text>
+    <>
+      <LoadingSpinner loading={loading} />
+      <StatusBar barStyle="light-content" />
+      <ScrollView
+        style={{ backgroundColor: theme.colors.background }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <ScreenHero
+          title={provider?.name ?? 'Authgear'}
+          subtitle={displayHost(activeAuthgearProvider?.endpoint ?? '')}
+          onBack={() => navigation.goBack()}
+          overlapped={true}
+        >
+          <View style={styles.intro}>
+            <View style={styles.introIcon}>
+              <Icon
+                source="shield-account-outline"
+                size={36}
+                color={HERO_COLOR}
+              />
+            </View>
+            <Text style={styles.introTitle}>Sign in or create an account</Text>
           </View>
-        </View>
-        <View style={styles.actionButtons}>
-          {user.isBiometricEnabled ? (
+        </ScreenHero>
+        <View style={styles.body}>
+          <View
+            style={[styles.card, { backgroundColor: theme.colors.surface }]}
+          >
+            {user.isBiometricEnabled ? (
+              <Button
+                mode="contained"
+                icon="face-recognition"
+                uppercase={false}
+                style={styles.button}
+                contentStyle={styles.buttonContent}
+                labelStyle={styles.buttonText}
+                onPress={onPressBiometricLogin}
+              >
+                Login with biometric
+              </Button>
+            ) : null}
             <Button
-              mode="contained"
+              mode={user.isBiometricEnabled ? 'outlined' : 'contained'}
+              uppercase={false}
               style={styles.button}
               contentStyle={styles.buttonContent}
               labelStyle={styles.buttonText}
-              onPress={onPressBiometricLogin}
+              onPress={onPressSignup}
             >
-              Login with biometric
+              Signup
             </Button>
-          ) : null}
-          <Button
-            mode={user.isBiometricEnabled ? 'outlined' : 'contained'}
-            style={styles.button}
-            contentStyle={styles.buttonContent}
-            labelStyle={styles.buttonText}
-            onPress={onPressSignup}
-          >
-            Signup
-          </Button>
-          <Button
-            mode="outlined"
-            style={styles.button}
-            contentStyle={styles.buttonContent}
-            labelStyle={styles.buttonText}
-            onPress={onPressLogin}
-          >
-            Login
-          </Button>
-          <Button
-            mode="outlined"
-            style={styles.button}
-            contentStyle={styles.buttonContent}
-            labelStyle={styles.buttonText}
-            onPress={onPressGuestLogin}
-          >
-            Continue as guest
-          </Button>
+            <Button
+              mode="outlined"
+              uppercase={false}
+              style={styles.button}
+              contentStyle={styles.buttonContent}
+              labelStyle={styles.buttonText}
+              onPress={onPressLogin}
+            >
+              Login
+            </Button>
+            <View style={styles.dividerRow}>
+              <View
+                style={[
+                  styles.dividerLine,
+                  { backgroundColor: separatorColor },
+                ]}
+              />
+              <Text
+                style={[styles.dividerText, { color: theme.colors.disabled }]}
+              >
+                or
+              </Text>
+              <View
+                style={[
+                  styles.dividerLine,
+                  { backgroundColor: separatorColor },
+                ]}
+              />
+            </View>
+            <Button
+              mode="text"
+              icon="incognito"
+              uppercase={false}
+              style={styles.button}
+              contentStyle={styles.buttonContent}
+              labelStyle={styles.buttonText}
+              onPress={onPressGuestLogin}
+            >
+              Continue as guest
+            </Button>
+          </View>
         </View>
-      </View>
-    </SafeAreaView>
+      </ScrollView>
+    </>
   );
 };
 
