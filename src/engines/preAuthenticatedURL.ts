@@ -19,7 +19,8 @@ export async function openWebApp(webApp: WebApp): Promise<void> {
     return;
   }
   const ui = new WebKitWebViewUIImplementation({
-    ios: { navigationBarButtonTintColor: 0xff000000 },
+    // iOS picks the button colour for light and dark mode.
+    ios: {},
     android: { actionBarButtonTintColor: 0xff000000 },
   });
   try {
