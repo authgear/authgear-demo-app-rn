@@ -9,11 +9,16 @@ import { displayHost } from '../util/url';
 
 // Opens the web app signed in with the current session, in an in-app web view
 // or in Safari.
-export async function openWebApp(webApp: WebApp): Promise<void> {
+// onWillOpen is called just before the web app is shown.
+export async function openWebApp(
+  webApp: WebApp,
+  onWillOpen?: () => void
+): Promise<void> {
   const url = await authgear.makePreAuthenticatedURL({
     webApplicationClientID: webApp.clientID,
     webApplicationURI: webApp.url,
   });
+  onWillOpen?.();
   if (webApp.openInSafari) {
     await Linking.openURL(url);
     return;
