@@ -512,8 +512,15 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
     });
   }, []);
 
+  // The tapped tile stays highlighted until the web app covers the screen,
+  // so that a screen recording shows which one was opened.
+  const [openingWebAppID, setOpeningWebAppID] = useState<string | null>(null);
   const onOpenWebApp = useCallback((webApp: WebApp) => {
-    openWebApp(webApp).catch((e) => {
+    setOpeningWebAppID(webApp.id);
+    openWebApp(webApp, () => {
+      setTimeout(() => setOpeningWebAppID(null), 600);
+    }).catch((e) => {
+      setOpeningWebAppID(null);
       ShowError(e);
     });
   }, []);
@@ -731,7 +738,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
                       }
                       style={({ pressed }) => [
                         styles.tile,
-                        pressed
+                        pressed || openingWebAppID === webApp.id
                           ? [
                               styles.tilePressed,
                               {
@@ -741,6 +748,7 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
                             ]
                           : { borderColor: separatorColor },
                       ]}
+                      disabled={openingWebAppID != null}
                       onPress={() => onOpenWebApp(webApp)}
                     >
                       <View style={styles.tileTop}>
