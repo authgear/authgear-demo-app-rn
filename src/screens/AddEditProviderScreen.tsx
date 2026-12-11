@@ -142,6 +142,9 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
   const [allowPasscode, setAllowPasscode] = useState<boolean>(
     authgearExisting?.allowFallbackToPasscodeInBiometric ?? false
   );
+  const [deleteAccountEnabled, setDeleteAccountEnabled] = useState<boolean>(
+    authgearExisting?.deleteAccountEnabled ?? false
+  );
   const [preAuthEnabled, setPreAuthEnabled] = useState<boolean>(
     authgearExisting?.preAuthenticatedURLEnabled ?? false
   );
@@ -204,6 +207,7 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
         uiImplementation,
         customWebViewNavBarColor: navBarColor.trim(),
         allowFallbackToPasscodeInBiometric: allowPasscode,
+        deleteAccountEnabled,
         preAuthenticatedURLEnabled: preAuthEnabled,
         webApps,
       };
@@ -435,6 +439,13 @@ const AddEditProviderScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.toggleRow}>
               <Text>Allow passcode fallback in biometric</Text>
               <Switch value={allowPasscode} onValueChange={setAllowPasscode} />
+            </View>
+            <View style={styles.toggleRow}>
+              <Text>Delete account button</Text>
+              <Switch
+                value={deleteAccountEnabled}
+                onValueChange={setDeleteAccountEnabled}
+              />
             </View>
             <View style={styles.redirectBox}>
               <Text style={{ ...styles.hint, color: theme.colors.disabled }}>

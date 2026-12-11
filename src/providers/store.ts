@@ -20,6 +20,7 @@ export const demoAuthgearProvider: AuthgearProvider = {
   allowFallbackToPasscodeInBiometric: false,
   preAuthenticatedURLEnabled: false,
   webApps: [],
+  deleteAccountEnabled: true,
 };
 
 export function sortPinnedFirst(list: Provider[]): Provider[] {

@@ -22,6 +22,7 @@ describe('legacyConfigToProvider', () => {
     expect(provider.customWebViewNavBarColor).toBe('#f9fafb');
     expect(provider.preAuthenticatedURLEnabled).toBe(false);
     expect(provider.webApps).toEqual([]);
+    expect(provider.deleteAccountEnabled).toBe(true);
   });
 
   it('maps useWebkitWebView to the webkitWebView option', () => {
@@ -96,6 +97,7 @@ describe('normalizeStoredProvider', () => {
           openInSafari: true,
         },
       ],
+      deleteAccountEnabled: false,
     };
     expect(normalizeStoredProvider(provider)).toBe(provider);
   });
@@ -133,6 +135,25 @@ describe('normalizeStoredProvider', () => {
     expect(normalized.preAuthenticatedURLEnabled).toBe(false);
     expect(normalized.webApps).toEqual([]);
     expect(normalized.uiImplementation).toBe('webkitWebView');
+  });
+
+  it('turns on Delete account only for the built-in provider when missing', () => {
+    const stored = {
+      ...base,
+      uiImplementation: 'webkitWebView',
+      customWebViewNavBarColor: '#123456',
+      preAuthenticatedURLEnabled: false,
+      webApps: [],
+    };
+    const other = normalizeStoredProvider(
+      stored as unknown as AuthgearProvider
+    ) as AuthgearProvider;
+    expect(other.deleteAccountEnabled).toBe(false);
+    const builtIn = normalizeStoredProvider({
+      ...stored,
+      id: AUTHGEAR_DEMO_PROVIDER_ID,
+    } as unknown as AuthgearProvider) as AuthgearProvider;
+    expect(builtIn.deleteAccountEnabled).toBe(true);
   });
 
   it('leaves OIDC providers untouched', () => {
