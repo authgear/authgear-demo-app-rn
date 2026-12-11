@@ -104,6 +104,8 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 12,
   },
+  // Shrink a little so that a tap shows in screen recordings.
+  tilePressed: { transform: [{ scale: 0.97 }] },
   tileTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -528,6 +530,9 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
   const iconInk = isDark ? '#7CC0FF' : HERO_COLOR;
   const separatorColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#EEF0F3';
   const secondaryText = theme.colors.disabled;
+  const pressedTileColor = isDark
+    ? 'rgba(255, 255, 255, 0.08)'
+    : 'rgba(0, 0, 0, 0.05)';
   const cardStyle = [styles.card, { backgroundColor: theme.colors.surface }];
 
   const showWebApps =
@@ -724,7 +729,18 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
                           ? `Open ${webApp.name} in Safari`
                           : `Open ${webApp.name}`
                       }
-                      style={[styles.tile, { borderColor: separatorColor }]}
+                      style={({ pressed }) => [
+                        styles.tile,
+                        pressed
+                          ? [
+                              styles.tilePressed,
+                              {
+                                borderColor: theme.colors.primary,
+                                backgroundColor: pressedTileColor,
+                              },
+                            ]
+                          : { borderColor: separatorColor },
+                      ]}
                       onPress={() => onOpenWebApp(webApp)}
                     >
                       <View style={styles.tileTop}>
