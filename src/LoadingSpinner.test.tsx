@@ -1,9 +1,7 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import {
-  ActivityIndicator,
-  Provider as PaperProvider,
-} from 'react-native-paper';
+import { ActivityIndicator } from 'react-native';
+import { Provider as PaperProvider } from 'react-native-paper';
 import LoadingSpinner from './LoadingSpinner';
 
 function pointerEventsFor(loading: boolean): unknown {

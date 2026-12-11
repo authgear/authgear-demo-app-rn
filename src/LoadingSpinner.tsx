@@ -1,6 +1,8 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
-import { ActivityIndicator } from 'react-native-paper';
+// React Native's spinner: Paper's is drawn as two arcs that drift apart on
+// this React Native version, so it looks like two spinners.
+import { ActivityIndicator, StyleSheet } from 'react-native';
+import { MD2Theme, useTheme } from 'react-native-paper';
 
 const styles = StyleSheet.create({
   loading: {
@@ -20,10 +22,13 @@ interface LoadingSpinnerProps {
 
 const LoadingSpinner: React.FC<LoadingSpinnerProps> = (props) => {
   const loading = props.loading;
+  const theme = useTheme<MD2Theme>();
 
   return (
     <ActivityIndicator
       animating={loading}
+      size="large"
+      color={theme.colors.primary}
       // The spinner is an absolute, full-screen overlay. When idle it must let
       // touches pass through, otherwise it swallows taps on anything rendered
       // before it in the tree (e.g. the Appbar header's back/action buttons).

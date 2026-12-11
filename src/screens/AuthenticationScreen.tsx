@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, Button, Icon, Text, MD2Theme } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -154,6 +160,16 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
     guestLogin().catch((e) => ShowError(e));
   }, [navigation]);
 
+  // While an action runs, its button shows React Native's spinner. Paper's
+  // `loading` spinner is drawn as two arcs that drift apart on this React
+  // Native version, so it looks like two spinners.
+  const buttonIcon = (action: PendingAction, icon?: string) =>
+    pending === action
+      ? ({ color }: { color: string }) => (
+          <ActivityIndicator size="small" color={color} />
+        )
+      : icon;
+
   const isDark = theme.dark;
   const separatorColor = isDark ? 'rgba(255, 255, 255, 0.12)' : '#E3E7ED';
 
@@ -188,12 +204,11 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
             {user.isBiometricEnabled ? (
               <Button
                 mode="contained"
-                icon="face-recognition"
+                icon={buttonIcon('biometric', 'face-recognition')}
                 uppercase={false}
                 style={styles.button}
                 contentStyle={styles.buttonContent}
                 labelStyle={styles.buttonText}
-                loading={pending === 'biometric'}
                 disabled={loading}
                 onPress={onPressBiometricLogin}
               >
@@ -206,7 +221,7 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
               style={styles.button}
               contentStyle={styles.buttonContent}
               labelStyle={styles.buttonText}
-              loading={pending === 'signup'}
+              icon={buttonIcon('signup')}
               disabled={loading}
               onPress={onPressSignup}
             >
@@ -218,7 +233,7 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
               style={styles.button}
               contentStyle={styles.buttonContent}
               labelStyle={styles.buttonText}
-              loading={pending === 'login'}
+              icon={buttonIcon('login')}
               disabled={loading}
               onPress={onPressLogin}
             >
@@ -245,12 +260,11 @@ const AuthenticationScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
             <Button
               mode="text"
-              icon="incognito"
+              icon={buttonIcon('guest', 'incognito')}
               uppercase={false}
               style={styles.button}
               contentStyle={styles.buttonContent}
               labelStyle={styles.buttonText}
-              loading={pending === 'guest'}
               disabled={loading}
               onPress={onPressGuestLogin}
             >
