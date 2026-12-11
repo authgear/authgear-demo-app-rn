@@ -12,7 +12,7 @@ import { displayHost } from '../util/url';
 // onWillOpen is called just before the web app is shown.
 export async function openWebApp(
   webApp: WebApp,
-  onWillOpen?: () => void,
+  onWillOpen?: () => void
 ): Promise<void> {
   const url = await authgear.makePreAuthenticatedURL({
     webApplicationClientID: webApp.clientID,
