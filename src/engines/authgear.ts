@@ -30,7 +30,8 @@ function makeUIImplementation(
   switch (provider.uiImplementation) {
     case 'webkitWebView':
       return new WebKitWebViewUIImplementation({
-        ios: { navigationBarButtonTintColor: 0xff000000 },
+        // iOS picks the button colour for light and dark mode.
+        ios: {},
         android: { actionBarButtonTintColor: 0xff000000 },
       });
     case 'customWebView':
