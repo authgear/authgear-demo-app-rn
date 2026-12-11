@@ -777,7 +777,8 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
             </View>
           </View>
 
-          {userInfo?.isAnonymous ? null : (
+          {activeAuthgearProvider?.deleteAccountEnabled !== true ||
+          userInfo?.isAnonymous ? null : (
             <TouchableOpacity
               accessibilityRole="button"
               style={[...cardStyle, styles.dangerButton]}

@@ -36,6 +36,7 @@ export function legacyConfigToProvider(config: LegacyConfig): AuthgearProvider {
       config.allowFallbackToPasscodeInBiometric ?? false,
     preAuthenticatedURLEnabled: false,
     webApps: [],
+    deleteAccountEnabled: true,
   };
 }
 
@@ -50,7 +51,8 @@ export function normalizeStoredProvider(provider: Provider): Provider {
     legacy.uiImplementation != null &&
     legacy.customWebViewNavBarColor != null &&
     legacy.preAuthenticatedURLEnabled != null &&
-    legacy.webApps?.every((w) => w.openInSafari != null) === true
+    legacy.webApps?.every((w) => w.openInSafari != null) === true &&
+    legacy.deleteAccountEnabled != null
   ) {
     return provider;
   }
@@ -67,5 +69,8 @@ export function normalizeStoredProvider(provider: Provider): Provider {
       ...w,
       openInSafari: w.openInSafari ?? false,
     })),
+    // On for the built-in provider, as for a fresh install.
+    deleteAccountEnabled:
+      legacy.deleteAccountEnabled ?? legacy.id === AUTHGEAR_DEMO_PROVIDER_ID,
   };
 }

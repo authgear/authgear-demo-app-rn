@@ -36,6 +36,8 @@ export interface AuthgearProvider extends BaseProvider {
   allowFallbackToPasscodeInBiometric: boolean;
   preAuthenticatedURLEnabled: boolean;
   webApps: WebApp[];
+  // Shows Delete account in the user panel.
+  deleteAccountEnabled: boolean;
 }
 
 export interface OIDCProvider extends BaseProvider {
