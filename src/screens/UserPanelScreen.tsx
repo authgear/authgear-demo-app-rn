@@ -135,14 +135,14 @@ const styles = StyleSheet.create({
   },
   rowLabel: { flex: 1, fontSize: 16 },
   rowTrailing: { fontSize: 14 },
-  logoutButton: {
+  dangerButton: {
     minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
   },
-  logoutText: { color: ERROR_COLOR, fontSize: 16, fontWeight: '600' },
+  dangerText: { color: ERROR_COLOR, fontSize: 16, fontWeight: '600' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sheetHeaderIcon: {
     width: 40,
@@ -367,6 +367,27 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
     }
 
     changePassword().catch((e) => {
+      ShowError(e);
+    });
+  }, [activeAuthgearProvider?.explicitColorScheme]);
+
+  // Opens Authgear's delete account page. On success the SDK clears the
+  // session, which returns to the sign-in screen.
+  const onPressDeleteAccountButton = useCallback(() => {
+    async function deleteAccount() {
+      setLoading(true);
+      try {
+        await authgear.deleteAccount({
+          redirectURI,
+          colorScheme: activeAuthgearProvider?.explicitColorScheme ?? undefined,
+          wechatRedirectURI,
+        });
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    deleteAccount().catch((e) => {
       ShowError(e);
     });
   }, [activeAuthgearProvider?.explicitColorScheme]);
@@ -756,13 +777,28 @@ const UserPanelScreen: React.FC<UserPanelScreenProps> = (props) => {
             </View>
           </View>
 
+          {userInfo?.isAnonymous ? null : (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[...cardStyle, styles.dangerButton]}
+              onPress={onPressDeleteAccountButton}
+            >
+              <Icon
+                source="account-remove-outline"
+                size={20}
+                color={ERROR_COLOR}
+              />
+              <Text style={styles.dangerText}>Delete account</Text>
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
             accessibilityRole="button"
-            style={[...cardStyle, styles.logoutButton]}
+            style={[...cardStyle, styles.dangerButton]}
             onPress={() => setLogoutDialogVisible(true)}
           >
             <Icon source="logout" size={20} color={ERROR_COLOR} />
-            <Text style={styles.logoutText}>Logout</Text>
+            <Text style={styles.dangerText}>Logout</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
